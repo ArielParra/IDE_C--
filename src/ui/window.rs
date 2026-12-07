@@ -49,6 +49,21 @@ impl Window {
             .build();
         search_bar.set_child(Some(&search_entry));
 
+        crate::ui::menu::navigator::AstNavigator::connect_ast_click(
+            &panels.tm_panel.gen_view,
+            editor.buffer.upcast_ref::<gtk::TextBuffer>(),
+            &editor.view,
+        );
+        crate::ui::menu::tm_actions::register_tm_actions(
+            app,
+            &window,
+            &editor.buffer,
+            file_state.clone(),
+            panels.tm_panel.clone(),
+            panels.debug.clone(),
+            panels.errors.clone(),
+        );
+
         let menubar_model = build_menu(
             app,
             &window,

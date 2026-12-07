@@ -556,6 +556,7 @@ impl ActionHandlers {
             app_clone.activate_action("lexical", None);
             app_clone.activate_action("syntax", None);
             app_clone.activate_action("semantic", None);
+            app_clone.activate_action("codegen", None);
         });
 
         app.add_action(&compile_action);

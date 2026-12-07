@@ -42,3 +42,6 @@ IDE_C--_windows_msys2.zip
 # Logs
 *.log
 *.tokens
+# Salidas generadas por el compilador (código TM y de tres direcciones)
+*.tm
+*.ci

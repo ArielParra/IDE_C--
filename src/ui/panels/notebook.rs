@@ -3,6 +3,7 @@ use gtk::{Label, Notebook, ScrolledWindow, TextView};
 use std::cell::RefCell;
 use std::rc::Rc;
 use crate::ui::panels::AstView;
+use crate::ui::panels::TmPanel;
 
 pub struct PanelNotebooks {
     pub debug: Notebook,
@@ -14,6 +15,7 @@ pub struct PanelNotebooks {
     pub semantic_view: Rc<RefCell<TextView>>,
     pub semantic_ast_view: Rc<RefCell<AstView>>,
     pub ast_view: Rc<RefCell<AstView>>,
+    pub tm_panel: Rc<TmPanel>,
 }
 
 pub fn create_panels() -> PanelNotebooks {
@@ -24,9 +26,10 @@ pub fn create_panels() -> PanelNotebooks {
     let semantic_view = Rc::new(RefCell::new(TextView::new()));
     let semantic_ast_view = Rc::new(RefCell::new(AstView::new()));
     let ast_view = Rc::new(RefCell::new(AstView::new()));
+    let tm_panel = TmPanel::new();
 
-    let debug_notebook = create_debug_notebook(&lexic_view, &semantic_ast_view, &ast_view);
-    let errors_notebook = create_errors_notebook(&errors_view, &syntax_errors_view, &semantic_errors_view);
+    let debug_notebook = create_debug_notebook(&lexic_view, &semantic_ast_view, &ast_view, &tm_panel);
+    let errors_notebook = create_errors_notebook(&errors_view, &syntax_errors_view, &semantic_errors_view, &tm_panel);
 
     PanelNotebooks {
         debug: debug_notebook,
@@ -38,6 +41,7 @@ pub fn create_panels() -> PanelNotebooks {
         semantic_view,
         semantic_ast_view,
         ast_view,
+        tm_panel,
     }
 }
 
@@ -45,6 +49,7 @@ fn create_debug_notebook(
     lexic_view: &Rc<RefCell<TextView>>,
     semantic_ast_view: &Rc<RefCell<AstView>>,
     ast_view: &Rc<RefCell<AstView>>,
+    tm_panel: &Rc<TmPanel>,
 ) -> Notebook {
     let notebook = Notebook::new();
     let labels = [
@@ -52,7 +57,9 @@ fn create_debug_notebook(
         "Syntax",
         "Semantic",
         "Hash Table",
-        "Intermediate Code",
+        "Generación TM",
+        "Código Intermedio",
+        "Código 3 Direcciones",
     ];
 
     for (i, name) in labels.iter().enumerate() {
@@ -67,10 +74,12 @@ fn create_debug_notebook(
             semantic_ast_view.borrow().widget_with_attributes()
         } else if i == 3 {
             semantic_ast_view.borrow().widget_hash_table()
+        } else if i == 4 {
+            tm_panel.gen_widget()
+        } else if i == 5 {
+            tm_panel.tm_widget()
         } else {
-            let tv = TextView::new();
-            tv.set_editable(false);
-            with_copy_button(&tv)
+            tm_panel.ci_widget()
         };
 
         let label = Label::new(Some(name));
@@ -84,13 +93,16 @@ fn create_errors_notebook(
     errors_view: &Rc<RefCell<TextView>>, 
     syntax_errors_view: &Rc<RefCell<TextView>>,
     semantic_errors_view: &Rc<RefCell<TextView>>,
+    tm_panel: &Rc<TmPanel>,
 ) -> Notebook {
     let notebook = Notebook::new();
     let labels = [
         "Lexic Errors",
         "Syntax Errors",
         "Semantic Errors",
-        "Results",
+        "Ejecución TM",
+        "Memoria TM",
+        "Traza TM",
     ];
 
     for (i, name) in labels.iter().enumerate() {
@@ -106,10 +118,12 @@ fn create_errors_notebook(
             let tv = semantic_errors_view.borrow().clone();
             tv.set_editable(false);
             with_copy_button(&tv)
+        } else if i == 3 {
+            tm_panel.execution_widget()
+        } else if i == 4 {
+            tm_panel.memory_widget()
         } else {
-            let tv = TextView::new();
-            tv.set_editable(false);
-            with_copy_button(&tv)
+            tm_panel.trace_widget()
         };
 
         let label = Label::new(Some(name));
@@ -119,7 +133,7 @@ fn create_errors_notebook(
     notebook
 }
 
-fn with_copy_button(tv: &TextView) -> gtk::Widget {
+pub(crate) fn with_copy_button(tv: &TextView) -> gtk::Widget {
     let overlay = gtk::Overlay::new();
     
     let scrolled = ScrolledWindow::builder()

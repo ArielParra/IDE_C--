@@ -40,8 +40,8 @@ impl MenuBuilder {
 
     pub fn add_build_menu(&mut self) -> &mut Self {
         let menu = gio::Menu::new();
-        menu.append(Some("_Compile"), Some("app.compile-phases"));
-        menu.append(Some("_Run"), Some("app.run"));
+        menu.append(Some("_Compile (generar código TM)"), Some("app.compile-phases"));
+        menu.append(Some("_Run en TM"), Some("app.run"));
         menu.append(Some("_Debug"), Some("app.debug"));
         self.model.append_submenu(Some("_Build & Debug"), &menu);
         self
@@ -62,8 +62,8 @@ impl MenuBuilder {
         compiler.append(Some("_Lexical Analysis"), Some("app.lexico"));
         compiler.append(Some("_Syntax Analysis"), Some("app.sintactico"));
         compiler.append(Some("Se_mantic Analysis"), Some("app.semantico"));
-        compiler.append(Some("_Intermediate Code"), Some("app.intermedio"));
-        compiler.append(Some("_Execute"), Some("app.ejecutar"));
+        compiler.append(Some("Código _Intermedio (TM)"), Some("app.intermedio"));
+        compiler.append(Some("_Ejecutar en TM"), Some("app.ejecutar"));
 
         self.model
             .append_submenu(Some("_Lexical Analysis"), &lexical);

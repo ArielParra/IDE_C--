@@ -30,7 +30,8 @@ fn main() {
         app.set_accels_for_action("app.save_as", &["<Primary><Shift>s"]);
         app.set_accels_for_action("app.close", &["<Primary>w"]);
         app.set_accels_for_action("app.exit", &["<Primary>q"]);
-        app.set_accels_for_action("app.c--compiler", &["<Primary>r"]);
+        app.set_accels_for_action("app.compile-phases", &["<Primary>b"]);
+        app.set_accels_for_action("app.ejecutar", &["<Primary>r"]);
         
         // Edit menu shortcuts
         app.set_accels_for_action("app.undo", &["<Primary>z"]);

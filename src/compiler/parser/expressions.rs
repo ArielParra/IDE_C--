@@ -111,6 +111,14 @@ impl Parser<'_> {
             return node;
         }
 
+        if self.check_lexeme("ARIT", "-") {
+            let token = self.current().unwrap();
+            let mut node = AstNode::new("Negate").with_pos(token.line, token.column);
+            self.advance();
+            node.add_child(self.parse_power());
+            return node;
+        }
+
         if self.check_lexeme("REL", "!") {
             let token = self.current().unwrap();
             let mut node = AstNode::new("Not").with_pos(token.line, token.column);

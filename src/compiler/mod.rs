@@ -1,3 +1,4 @@
+pub mod codegen;
 pub mod comp_ops;
 pub mod lexer;
 pub mod parser;

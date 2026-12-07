@@ -1,0 +1,14 @@
+// Grupo 8 - Ejercicio 2 (selectivo)
+// Dados los enteros P y Q, determina si satisfacen P^3 + Q^4 - 2*P^2 < 680.
+main {
+    int p, q, resultado;
+    cin >> p;
+    cin >> q;
+    resultado = p ^ 3 + q ^ 4 - 2 * p ^ 2;
+    cout << "P^3 + Q^4 - 2*P^2 = " << resultado;
+    if resultado < 680 {
+        cout << "Satisfacen la expresion = 1";
+    } else {
+        cout << "No satisfacen la expresion = 0";
+    }
+}

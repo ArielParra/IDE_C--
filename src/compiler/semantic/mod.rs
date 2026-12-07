@@ -545,6 +545,8 @@ impl SemanticAnalyzer {
                 for child in &node.children {
                     let name = extract_identifier_name(child);
                     if !name.is_empty() {
+                        // cin >> x inicializa x; no es un uso de su valor previo.
+                        self.mark_initialized(&name);
                         self.resolve_variable_type(
                             &name,
                             child.line.unwrap_or(0),
@@ -593,6 +595,7 @@ impl SemanticAnalyzer {
                     || node.label.starts_with("Postfix(")
                     || node.label.starts_with("UnaryOp(")
                     || node.label == "Not"
+                    || node.label == "Negate"
                 {
                     return self.visit_expression(node);
                 }
@@ -629,6 +632,23 @@ impl SemanticAnalyzer {
     }
 
     fn visit_expression_inner(&mut self, node: &AstNode) -> SemanticType {
+        if node.label == "Negate" {
+            let operand = node
+                .children
+                .first()
+                .map(|child| self.visit_node(child))
+                .unwrap_or(SemanticType::Unknown);
+            if !operand.is_numeric() {
+                self.errors.push(SemanticError::new(
+                    "Unary minus requires a numeric operand.",
+                    node.line.unwrap_or(0),
+                    node.column.unwrap_or(0),
+                ));
+                return SemanticType::Unknown;
+            }
+            return operand;
+        }
+
         if node.label == "Not" {
             let operand = node
                 .children
@@ -831,6 +851,13 @@ impl SemanticAnalyzer {
         if label == "Not" {
             return Some((!left?.parse::<bool>().ok()?).to_string());
         }
+        if label == "Negate" {
+            let value = -left?.parse::<f64>().ok()?;
+            return Some(match self.numeric_expression_type(node)? {
+                SemanticType::Float => format_float_value(value),
+                _ => format_numeric_value(value),
+            });
+        }
         if label.starts_with("LogicalAnd") || label.starts_with("LogicalOr") {
             let left = left?.parse::<bool>().ok()?;
             let right = node
@@ -959,6 +986,7 @@ impl SemanticAnalyzer {
         if label.starts_with("Prefix(")
             || label.starts_with("Postfix(")
             || label.starts_with("UnaryOp(")
+            || label == "Negate"
         {
             return node
                 .children

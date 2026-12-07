@@ -10,6 +10,8 @@ A modern, cross-platform **Integrated Development Environment** for the **C--** 
 - **Lexical Analysis** — Tokenizes C-- source code, displays colored token output, and reports lexical errors with clickable line/column navigation.
 - **Syntax Analysis** — Builds an Abstract Syntax Tree (AST) from tokens and renders it as an interactive, expandable tree with Unicode box-drawing connectors (`├──`, `└──`, `│`).
 - **Error Navigation** — Click on any error or AST node to jump directly to the corresponding line and column in the editor.
+- **Code Generation (TM)** — Generates Tiny Machine code (`.tm`) and three-address code (`.ci`) from the validated semantic tree, shown in the *Código Intermedio* and *Código 3 Direcciones* tabs.
+- **TM Simulator** — Runs the generated `.tm` inside the IDE (*Ejecución TM* tab) with interactive `IN` input and a register/memory view. See [docs/entrega_final_generacion_codigo.md](docs/entrega_final_generacion_codigo.md).
 - **Token Persistence** — Tokens are saved per-file (`*.c--.tokens`), allowing syntax analysis to be run independently.
 - **Cross-Platform** — Runs on Linux, Windows (via MSYS2), and macOS.
 
