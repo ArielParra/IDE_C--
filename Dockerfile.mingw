@@ -26,7 +26,9 @@ RUN dnf install -y \
 # Build GtkSourceView5 for Windows target from source
 COPY scripts/mingw64-cross.ini /tmp/mingw64-cross.ini
 
-RUN git clone --depth=1 https://gitlab.gnome.org/GNOME/gtksourceview.git && \
+# Pinned to a stable release: the development branch requires a newer GTK than
+# Fedora's mingw64-gtk4 and then tries to build GTK and pango (C++) from source.
+RUN git clone --depth=1 --branch 5.22.1 https://gitlab.gnome.org/GNOME/gtksourceview.git && \
     cd gtksourceview && \
     meson setup build \
         --cross-file /tmp/mingw64-cross.ini \
