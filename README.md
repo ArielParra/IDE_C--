@@ -1,6 +1,6 @@
 # IDE C--
 
-**Version 1.3.0 — Semantic Analyzer** · [Release notes](docs/releases/1.3.md)
+**Version 1.4.0 — Code Generator** · [Release notes](docs/releases/1.4.md)
 
 A modern, cross-platform **Integrated Development Environment** for the **C--** programming language, built with [Rust](https://www.rust-lang.org/) and [GTK4](https://gtk.org/) via [gtk-rs](https://gtk-rs.org/).
 
@@ -14,6 +14,8 @@ A modern, cross-platform **Integrated Development Environment** for the **C--** 
 - **Semantic Analysis** — Analyze the current editor text, including unsaved changes, without a saved token file. Inspect a separately annotated AST with types, constant values and numeric conversions.
 - **Symbol Table** — Display declarations, scopes, reference positions and logical storage offsets from the actual analyzer, with navigation and copying.
 - **Error Navigation** — Click on any error or AST node to jump directly to the corresponding line and column in the editor.
+- **Code Generation (TM)** — Generates Tiny Machine code (`.tm`) and three-address code (`.ci`) from the validated semantic tree, with a generation tree that shows the rule applied at each node and how jumps are back-patched.
+- **TM Simulator** — Runs the generated `.tm` inside the IDE with interactive `IN` input, step forward and back, an execution trace and a register, variable and temporary memory view. See [docs/entrega_final_generacion_codigo.md](docs/entrega_final_generacion_codigo.md).
 - **Token Persistence** — The lexical action saves `*.c--.tokens` as an export. Syntax and Semantic Analysis refresh the analysis directly from the current buffer; editing clears prior results.
 - **Cross-Platform** — Release binaries for x86-64 Linux and Windows (MSYS2 and MinGW); native macOS source builds remain available.
 
@@ -223,9 +225,9 @@ The native Docker builder runs the Rust suite, GTK integration and a visible-win
 
 ## Release Workflow
 
-The **Release 1.3 - Semantic Analyzer** workflow builds all four packages on separate GitHub runners from the exact workflow commit. Its Windows jobs launch each extracted ZIP with a system-only PATH, and Linux builders perform visible-window checks under Xvfb.
+The **Release 1.4 - Code Generator** workflow builds all four packages on separate GitHub runners from the exact workflow commit. Its Windows jobs launch each extracted ZIP with a system-only PATH, and Linux builders perform visible-window checks under Xvfb.
 
-Pushing the `release/1.3` branch runs build and startup checks without creating a tag or release. A manual run prepares a draft by default. Select **publish_release**, or push the explicit `1.3` tag, to publish it as stable and Latest after all checks pass. The tag is pushed only after the branch validation succeeds. Published releases and tags pointing to another commit are never overwritten. `1.2` remains unchanged. Creating or dispatching a workflow requires repository access; the workflow uses its own restricted GitHub token for the draft and publication.
+Pushing the `release/1.4` branch runs build and startup checks without creating a tag or release. A manual run prepares a draft by default. Select **publish_release**, or push the explicit `1.4` tag, to publish it as stable and Latest after all checks pass. The tag is pushed only after the branch validation succeeds. Published releases and tags pointing to another commit are never overwritten. `1.3` and earlier releases remain unchanged. Creating or dispatching a workflow requires repository access; the workflow uses its own restricted GitHub token for the draft and publication.
 
 All assets must pass ZIP/ELF/PE validation, runtime DLL closure checks and source-provenance checks. The workflow generates `SHA256SUMS`, downloads the draft assets and compares their checksums before publication, then downloads and verifies the public assets again. Build manifests are retained as workflow artifacts.
 

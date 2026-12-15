@@ -10,7 +10,7 @@ import subprocess
 import tomllib
 import zipfile
 
-VERSION = '1.3.0'
+VERSION = '1.4.0'
 ASSETS = {
     'linux': 'IDE_C--',
     'appimage': 'IDE_C--.AppImage',

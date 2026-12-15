@@ -1,5 +1,6 @@
 pub mod actions;
 pub mod builder;
+pub mod tm_actions;
 pub mod main;
 pub mod navigator;
 

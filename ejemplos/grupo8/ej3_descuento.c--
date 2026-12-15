@@ -1,0 +1,31 @@
+// Grupo 8 - Ejercicio 3 (selectivo)
+// Calcula lo que debe pagar un cliente segun el monto de su compra:
+//   monto < 500                -> sin descuento
+//   500  <= monto <= 1000      -> 5%
+//   1000 <  monto <= 7000      -> 11%
+//   7000 <  monto <= 15000     -> 18%
+//   monto > 15000              -> 25%
+main {
+    float monto, descuento, pagar;
+    cin >> monto;
+    if monto < 500 {
+        descuento = 0;
+    } else {
+        if monto <= 1000 {
+            descuento = monto * 0.05;
+        } else {
+            if monto <= 7000 {
+                descuento = monto * 0.11;
+            } else {
+                if monto <= 15000 {
+                    descuento = monto * 0.18;
+                } else {
+                    descuento = monto * 0.25;
+                }
+            }
+        }
+    }
+    pagar = monto - descuento;
+    cout << "Descuento: " << descuento;
+    cout << "Total a pagar: " << pagar;
+}

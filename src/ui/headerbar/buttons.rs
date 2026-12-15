@@ -17,7 +17,8 @@ impl IDEHeaderBar {
             ("document-save-as-symbolic", "app.save_as", "Save As (Ctrl+Shift+S)", "<Primary><Shift>s"),
             ("edit-find-symbolic", "app.find", "Find (Ctrl+F)", "<Primary>f"),
             ("application-exit-symbolic", "app.exit", "Exit (Ctrl+Q)", "<Primary>q"),
-            ("system-run-symbolic", "app.c--compiler", "Execute (Ctrl+R)", "<Primary>r"),
+            ("system-run-symbolic", "app.compile-phases", "Compilar y generar código TM (Ctrl+B)", "<Primary>b"),
+            ("media-playback-start-symbolic", "app.ejecutar", "Ejecutar en la máquina TM (Ctrl+R)", "<Primary>r"),
         ];
 
         for (icon, action, tooltip, shortcut_str) in buttons {
