@@ -1,10 +1,11 @@
 use gtk::prelude::*;
 use gtk::{Box as GtkBox, Button, Entry, Label, Orientation, TextBuffer, TextView};
 use std::cell::{Cell, RefCell};
+use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use crate::compiler::codegen::tm::{format_value, StepResult, TmMachine, NO_REGS};
+use crate::compiler::codegen::tm::{format_value, StepResult, TmMachine, DADDR_SIZE, NO_REGS};
 use crate::compiler::codegen::{CompileFailure, CompileOutput};
 use crate::compiler::semantic::Symbol;
 use crate::ui::panels::notebook::with_copy_button;
@@ -39,6 +40,7 @@ pub struct TmPanel {
     pub stop_button: Button,
     pub step_button: Button,
     pub continue_button: Button,
+    pub back_button: Button,
     pub memory_view: TextView,
     pub trace_view: TextView,
     pub compiled: RefCell<Option<CompiledProgram>>,
@@ -49,6 +51,12 @@ pub struct TmPanel {
     /// true si se ejecuta instrucción por instrucción (botón Paso).
     stepping: Cell<bool>,
     trace_lines: Cell<usize>,
+    /// Datos escritos para IN en la ejecución actual (para poder retroceder).
+    inputs_log: RefCell<Vec<f64>>,
+    /// Entradas que se vuelven a dar automáticamente al re-ejecutar (paso atrás).
+    replay_inputs: RefCell<VecDeque<f64>>,
+    /// Instrucciones ejecutadas en la última ejecución (aunque ya terminó).
+    last_steps: Cell<u64>,
 }
 
 impl TmPanel {
@@ -82,13 +90,13 @@ impl TmPanel {
             console: monospace_view(),
             status: header("<b>Máquina TM</b> — sin programa cargado."),
             input_entry: Entry::builder()
-                .placeholder_text("Valor para la instrucción IN…")
-                .hexpand(true)
+                .placeholder_text("Dato para IN")
+                .width_chars(10)
                 .sensitive(false)
                 .build(),
             send_button: Button::builder().label("Enviar").sensitive(false).build(),
             run_button: Button::builder()
-                .label("▶ Ejecutar en TM")
+                .label("▶ Ejecutar")
                 .action_name("app.ejecutar")
                 .tooltip_text("Compila si es necesario y ejecuta el .tm en la máquina TM (Ctrl+R)")
                 .build(),
@@ -103,6 +111,10 @@ impl TmPanel {
                 .sensitive(false)
                 .tooltip_text("Continúa la ejecución hasta el siguiente IN o HALT")
                 .build(),
+            back_button: Button::builder()
+                .label("⏮ Atrás")
+                .tooltip_text("Regresa una instrucción: vuelve a ejecutar el programa hasta el paso anterior")
+                .build(),
             memory_view: monospace_view(),
             trace_view: monospace_view(),
             compiled: RefCell::new(None),
@@ -111,6 +123,9 @@ impl TmPanel {
             tm_lines: RefCell::new(std::collections::HashMap::new()),
             stepping: Cell::new(false),
             trace_lines: Cell::new(0),
+            inputs_log: RefCell::new(Vec::new()),
+            replay_inputs: RefCell::new(VecDeque::new()),
+            last_steps: Cell::new(0),
         });
         panel.create_tags();
 
@@ -122,6 +137,8 @@ impl TmPanel {
         panel.stop_button.connect_clicked(move |_| p.stop("Ejecución detenida por el usuario."));
         let p = panel.clone();
         panel.continue_button.connect_clicked(move |_| p.continue_execution());
+        let p = panel.clone();
+        panel.back_button.connect_clicked(move |_| p.step_back());
         panel
     }
 
@@ -187,10 +204,6 @@ impl TmPanel {
         container.upcast()
     }
 
-    pub fn trace_widget(&self) -> gtk::Widget {
-        with_copy_button(&self.trace_view)
-    }
-
     pub fn ci_widget(&self) -> gtk::Widget {
         let container = GtkBox::new(Orientation::Vertical, 0);
         container.append(&self.ci_header);
@@ -198,20 +211,21 @@ impl TmPanel {
         container.upcast()
     }
 
-    pub fn execution_widget(&self) -> gtk::Widget {
+    /// Barra de la máquina TM: estado, entrada para IN y controles de ejecución.
+    /// Va encima de las pestañas inferiores para usarla desde cualquiera de ellas.
+    pub fn controls_widget(&self) -> gtk::Widget {
         let container = GtkBox::new(Orientation::Vertical, 0);
         container.append(&self.status);
-        container.append(&with_copy_button(&self.console));
 
         let controls = GtkBox::new(Orientation::Horizontal, 6);
         controls.set_margin_start(8);
         controls.set_margin_end(8);
-        controls.set_margin_top(4);
         controls.set_margin_bottom(4);
-        controls.append(&Label::new(Some("Entrada (IN):")));
+        controls.append(&Label::new(Some("IN:")));
         controls.append(&self.input_entry);
         controls.append(&self.send_button);
         controls.append(&self.run_button);
+        controls.append(&self.back_button);
         controls.append(&self.step_button);
         controls.append(&self.continue_button);
         controls.append(&self.stop_button);
@@ -221,8 +235,40 @@ impl TmPanel {
         container.upcast()
     }
 
-    pub fn memory_widget(&self) -> gtk::Widget {
-        with_copy_button(&self.memory_view)
+    pub fn execution_widget(&self) -> gtk::Widget {
+        with_copy_button(&self.console)
+    }
+
+    /// Memoria TM y Traza TM lado a lado en la misma pestaña.
+    pub fn memory_trace_widget(&self) -> gtk::Widget {
+        let titled = |title: &str, view: &TextView| {
+            let column = GtkBox::new(Orientation::Vertical, 0);
+            let label = Label::new(None);
+            label.set_markup(title);
+            label.set_xalign(0.0);
+            label.set_margin_start(8);
+            label.set_margin_top(4);
+            label.set_margin_bottom(2);
+            column.append(&label);
+            column.append(&with_copy_button(view));
+            column
+        };
+        let paned = gtk::Paned::new(Orientation::Horizontal);
+        paned.set_start_child(Some(&titled("<b>Memoria TM</b>", &self.memory_view)));
+        paned.set_end_child(Some(&titled("<b>Traza TM</b>", &self.trace_view)));
+        paned.set_resize_start_child(true);
+        paned.set_resize_end_child(true);
+        paned.set_shrink_start_child(false);
+        paned.set_shrink_end_child(false);
+        // Mitad y mitad al mostrarse por primera vez.
+        paned.connect_map(|paned| {
+            let width = paned.width();
+            if width > 0 && paned.position() == 0 {
+                paned.set_position(width / 2);
+            }
+        });
+        paned.set_position(420);
+        paned.upcast()
     }
 
     // ------------------------------------------------------------ compilación
@@ -236,6 +282,7 @@ impl TmPanel {
         write_error: Option<String>,
     ) {
         self.stop_silently();
+        self.reset_history();
         self.gen_view.borrow().populate(&output.gen_tree);
         self.trace_view.buffer().set_text("");
         self.fill_tm_view(&output.tm_code);
@@ -268,7 +315,7 @@ impl TmPanel {
             &format!("Compilación correcta: se generó {} con {} instrucciones TM.\n", tm_name, count),
             Some("ok"),
         );
-        append(&console, "Presione \"▶ Ejecutar en TM\" (Ctrl+R) para cargarlo en el simulador.\n", Some("system"));
+        append(&console, "Presione \"▶ Ejecutar\" (Ctrl+R) para cargarlo en el simulador.\n", Some("system"));
         self.status.set_markup(&format!(
             "<b>Máquina TM</b> — listo para ejecutar <tt>{}</tt>",
             glib::markup_escape_text(&tm_name)
@@ -284,6 +331,7 @@ impl TmPanel {
 
     pub fn show_failure(&self, failure: &CompileFailure) {
         self.stop_silently();
+        self.reset_history();
         *self.compiled.borrow_mut() = None;
         self.stale.set(false);
         let tm = self.tm_view.buffer();
@@ -401,6 +449,21 @@ impl TmPanel {
                 value
             ));
         }
+        text.push_str("\nTEMPORALES (base mp = 1023, hacia atrás)\n");
+        match machine.and_then(|m| m.temp_floor.map(|floor| (m, floor))) {
+            Some((machine, floor)) => {
+                let top = DADDR_SIZE - 1;
+                for addr in (floor..=top).rev() {
+                    text.push_str(&format!(
+                        "  dMem[{:>4}]  {:>5}(6)   = {}\n",
+                        addr,
+                        addr as i64 - top as i64,
+                        format_value(machine.d_mem[addr])
+                    ));
+                }
+            }
+            None => text.push_str("  (aún no se ha usado ninguno)\n"),
+        }
         if let Some(machine) = machine {
             text.push_str(&format!("\nInstrucciones ejecutadas: {}\n", machine.steps));
         }
@@ -425,6 +488,7 @@ impl TmPanel {
         let trace = self.trace_view.buffer();
         trace.set_text("");
         self.trace_lines.set(0);
+        self.reset_history();
         let program = match std::fs::read_to_string(&tm_path) {
             Ok(text) => text,
             Err(error) => {
@@ -492,6 +556,31 @@ impl TmPanel {
         self.execute(MAX_STEPS);
     }
 
+    /// ⏮ Atrás: regresa una instrucción. La TM es determinista, así que se
+    /// recarga el .tm y se vuelve a ejecutar hasta el paso anterior con los
+    /// mismos datos de entrada; consola, traza y memoria quedan como estaban.
+    pub fn step_back(&self) {
+        let done = self.last_steps.get();
+        if done == 0 || self.compiled.borrow().is_none() {
+            self.status.set_markup("<b>Máquina TM</b> — no hay instrucciones ejecutadas para regresar.");
+            return;
+        }
+        let inputs = self.inputs_log.borrow().clone();
+        if !self.load_machine() {
+            return;
+        }
+        *self.replay_inputs.borrow_mut() = inputs.into();
+        self.stepping.set(true);
+        self.execute(done - 1);
+        self.replay_inputs.borrow_mut().clear();
+    }
+
+    fn reset_history(&self) {
+        self.inputs_log.borrow_mut().clear();
+        self.replay_inputs.borrow_mut().clear();
+        self.last_steps.set(0);
+    }
+
     /// Ejecuta hasta `max_steps` instrucciones registrando la traza.
     fn execute(&self, max_steps: u64) {
         let console = self.console.buffer();
@@ -512,6 +601,18 @@ impl TmPanel {
                 String::new()
             };
             result = machine.step();
+            if result == StepResult::NeedInput {
+                // Al retroceder, los datos ya escritos se vuelven a dar solos.
+                if let Some(value) = self.replay_inputs.borrow_mut().pop_front() {
+                    append(&console, &machine.take_output(), None);
+                    ensure_newline(&console);
+                    append(&console, "IN> ", Some("prompt"));
+                    append(&console, &format!("{}\n", format_value(value)), Some("prompt"));
+                    self.inputs_log.borrow_mut().push(value);
+                    machine.provide_input(value);
+                    continue;
+                }
+            }
             if matches!(result, StepResult::Okay | StepResult::Halt) {
                 executed += 1;
                 if lines < TRACE_LIMIT {
@@ -532,6 +633,7 @@ impl TmPanel {
             }
         }
         self.trace_lines.set(lines);
+        self.last_steps.set(machine.steps);
         append(&self.trace_view.buffer(), &trace_text, None);
         scroll_to_end(&self.trace_view);
         append(&console, &machine.take_output(), None);
@@ -617,6 +719,7 @@ impl TmPanel {
         if let Some(machine) = self.machine.borrow_mut().as_mut() {
             machine.provide_input(value);
         }
+        self.inputs_log.borrow_mut().push(value);
         if self.stepping.get() {
             self.execute(1);
         } else {

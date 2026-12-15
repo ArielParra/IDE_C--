@@ -14,6 +14,8 @@ const GEN_TREE_PAGE: u32 = 4;
 const TM_CODE_PAGE: u32 = 5;
 /// Página de la consola "Ejecución TM" en el panel inferior.
 const TM_CONSOLE_PAGE: u32 = 3;
+/// Página "Memoria y Traza TM" en el panel inferior.
+const TM_MEMORY_PAGE: u32 = 4;
 
 /// Registra la generación de código (`codegen`, `intermedio`) y la ejecución
 /// en la máquina TM (`ejecutar`, `run`).
@@ -84,7 +86,7 @@ pub fn register_tm_actions(
             }
             if panel.compiled.borrow().is_some() {
                 debug_notebook.set_current_page(Some(TM_CODE_PAGE));
-                errors_notebook.set_current_page(Some(TM_CONSOLE_PAGE));
+                show_tm_page(&errors_notebook);
                 panel.step_once();
             }
         });
@@ -111,7 +113,7 @@ pub fn register_tm_actions(
                 app_clone.activate_action("compile-phases", None);
             }
             if panel.compiled.borrow().is_some() {
-                errors_notebook.set_current_page(Some(TM_CONSOLE_PAGE));
+                show_tm_page(&errors_notebook);
                 panel.start_run();
             }
         });
@@ -144,7 +146,7 @@ fn generate(
             if debug_notebook.current_page() != Some(GEN_TREE_PAGE) {
                 debug_notebook.set_current_page(Some(TM_CODE_PAGE));
             }
-            errors_notebook.set_current_page(Some(TM_CONSOLE_PAGE));
+            show_tm_page(&errors_notebook);
         }
         Err(failure) => {
             panel.show_failure(&failure);
@@ -172,4 +174,11 @@ fn buffer_text(buffer: &gtk::TextBuffer) -> String {
     buffer
         .text(&buffer.start_iter(), &buffer.end_iter(), true)
         .to_string()
+}
+
+/// Muestra la consola TM, salvo que ya se esté viendo Memoria y Traza TM.
+fn show_tm_page(errors_notebook: &Notebook) {
+    if errors_notebook.current_page() != Some(TM_MEMORY_PAGE) {
+        errors_notebook.set_current_page(Some(TM_CONSOLE_PAGE));
+    }
 }

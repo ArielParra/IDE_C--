@@ -36,7 +36,12 @@ impl Window {
         );
 
         let panels = create_panels();
-        let layout = Layout::new(&editor.container, &panels.debug, &panels.errors);
+        let layout = Layout::new(
+            &editor.container,
+            &panels.debug,
+            &panels.errors,
+            &panels.tm_panel.controls_widget(),
+        );
         let headerbar = IDEHeaderBar::new(app);
         let file_state = new_file_state();
 

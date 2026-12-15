@@ -178,3 +178,17 @@ fn test_generation_tree_explains_nodes_and_backpatching() {
     assert!(all.iter().any(|l| l.starts_with("↳ emitSkip: reserva la posición")), "{:?}", all);
     assert!(all.iter().any(|l| l.starts_with("TM ") && l.contains("JEQ") && l.ends_with("(relleno de salto)")), "{:?}", all);
 }
+
+#[test]
+fn test_tm_tracks_temporaries_written_from_mp_downwards() {
+    let output = compile(include_str!("../../ejemplos/grupo8/ej2_expresion.c--"), "p.tm").ok().unwrap();
+    let mut machine = TmMachine::load(&output.tm_code).unwrap();
+    for symbol in &output.symbols {
+        machine.var_names.insert(symbol.memory_position, symbol.name.clone());
+    }
+    machine.provide_input(2.0);
+    machine.provide_input(3.0);
+    assert_eq!(machine.run(5_000_000), StepResult::Halt);
+    // 2^3 + 3^4 - 2*2^2: el temporal más profundo es -4(6) = dMem[1019]
+    assert_eq!(machine.temp_floor, Some(1019));
+}

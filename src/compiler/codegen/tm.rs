@@ -164,6 +164,8 @@ pub struct TmMachine {
     pub last_effect: String,
     /// Nombre de variable por dirección de dMem, para explicar la traza.
     pub var_names: HashMap<usize, String>,
+    /// Dirección más baja escrita como temporal (relativa a mp, hacia atrás).
+    pub temp_floor: Option<usize>,
 }
 
 impl TmMachine {
@@ -249,6 +251,7 @@ impl TmMachine {
             output: String::new(),
             last_effect: String::new(),
             var_names: HashMap::new(),
+            temp_floor: None,
         })
     }
 
@@ -337,6 +340,9 @@ impl TmMachine {
                     self.last_effect = format!("reg[{}] = {} = {}", r, place, v(self.reg[r]));
                 } else {
                     self.d_mem[addr] = self.reg[r];
+                    if addr != 0 && !self.var_names.contains_key(&addr) {
+                        self.temp_floor = Some(self.temp_floor.map_or(addr, |f| f.min(addr)));
+                    }
                     self.last_effect = format!("{} = reg[{}] = {}", place, r, v(self.reg[r]));
                 }
             }

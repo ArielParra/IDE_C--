@@ -9,8 +9,8 @@
 | `src/compiler/codegen/intermedio.rs` | `intermedio.c` | `generar_codigo_intermedio`: código de tres direcciones (`.ci`) con temporales `t1..` y etiquetas `L1..`. |
 | `src/compiler/codegen/tm.rs` | `tm.c` | Simulador: carga el texto del `.tm` y lo ejecuta (`step`, `run`). |
 | `src/compiler/codegen/mod.rs` | `main.c` | `compile`: léxico → sintáctico → semántico y, solo si no hay errores, genera `.tm` y `.ci`. |
-| `src/ui/panels/tm_panel.rs` | — | Áreas **Generación TM**, **Código Intermedio** (.tm), **Código 3 Direcciones** (.ci), **Ejecución TM**, **Memoria TM** y **Traza TM**. |
-| `src/ui/menu/tm_actions.rs` | — | Acciones *Compilar* (Ctrl+B), *Ejecutar en TM* (Ctrl+R) y *Paso*. |
+| `src/ui/panels/tm_panel.rs` | — | Áreas **Generación TM**, **Código Intermedio** (.tm), **Código 3 Direcciones** (.ci), **Ejecución TM** y **Memoria y Traza TM**, más la barra de controles de la TM. |
+| `src/ui/menu/tm_actions.rs` | — | Acciones *Compilar* (Ctrl+B), *Ejecutar en TM* (Ctrl+R) y *Paso*; el botón *Atrás* está en el panel. |
 
 ## 1.1 Pestañas que muestran el procedimiento
 
@@ -19,9 +19,10 @@
 | **Generación TM** (panel derecho) | Árbol del recorrido de `code_gen`: en cada nodo la regla aplicada (AssignK, OpK, IfK, ...), las instrucciones `TM` que produjo y las notas `↳` de `emitSkip` / `emitBackup` / `emitRestore` / `emitRM_Abs` con el cálculo del desplazamiento (`destino - (posición + 1)`). Doble clic lleva a la línea del fuente. | Comentarios `-> assign`, `<- assign` de cgen.c con TraceCode |
 | **Código Intermedio** | Listado `.tm` coloreado; durante la ejecución paso a paso se resalta la instrucción siguiente. | comando `i` |
 | **Código 3 Direcciones** | Archivo `.ci`. | comando `v` |
-| **Ejecución TM** (panel inferior) | Consola con `IN>` y lo que escribe `OUT`. Botones: Ejecutar, Paso, Continuar, Detener. | comandos `g` y `s` |
-| **Memoria TM** | Registros (`ac`, `ac1`, `gp`, `mp`, `pc`) y variables con su dirección `dMem[n]`. | comandos `r` y `d` |
-| **Traza TM** | Cada instrucción ejecutada y su efecto: `reg[0] = 5 * 4 = 20`, `dMem[2] (fact) = reg[0] = 20`, `reg[0] = 3 <= 0? no → sigue`, `salta a la instrucción 12`. | comando `t` (trace) |
+| **Barra de la TM** (sobre las pestañas inferiores) | Estado, campo `IN` y botones Ejecutar, Atrás, Paso, Continuar, Detener; visible desde cualquier pestaña. | comandos `g` y `s` |
+| **Ejecución TM** (panel inferior) | Consola con `IN>` y lo que escribe `OUT`. | — |
+| **Memoria y Traza TM**, mitad izquierda | Registros (`ac`, `ac1`, `gp`, `mp`, `pc`), variables con su dirección `dMem[n]` y temporales usados desde `mp` hacia atrás (`0(6)`, `-1(6)`…). | comandos `r` y `d` |
+| **Memoria y Traza TM**, mitad derecha | Cada instrucción ejecutada y su efecto: `reg[0] = 5 * 4 = 20`, `dMem[2] (fact) = reg[0] = 20`, `reg[0] = 3 <= 0? no → sigue`, `salta a la instrucción 12`. | comando `t` (trace) |
 
 El `.tm` y el `.ci` salen por caminos paralelos desde el mismo árbol: el `.ci` no es la entrada de la TM.
 El simulador lee el archivo `.tm` escrito en disco, no el fuente ni el `.ci`.
@@ -69,7 +70,7 @@ C-- tiene variables `float` y cadenas en `cout`, que la TM de Louden no maneja. 
 - `OUTC r,0,0`: imprime el carácter cuyo código está en `reg[r]` (cadenas de `cout`).
 - `OUT` imprime el número sin salto de línea; cada `cout` termina con `OUTC 10`.
 - Memoria de instrucciones ampliada a 4096 posiciones (datos: 1024).
-- `IN` no congela la interfaz: la simulación se pausa hasta que se escribe el valor en *Entrada (IN)*.
+- `IN` no congela la interfaz: la simulación se pausa hasta que se escribe el valor en el campo *IN* de la barra. *Atrás* recarga el `.tm` y re-ejecuta hasta el paso anterior con los mismos datos (la TM es determinista).
 
 ## 4. Construcciones no soportadas
 
@@ -86,9 +87,9 @@ C-- tiene variables `float` y cadenas en `cout`, que la TM de Louden no maneja. 
 4. Se escriben `programa.tm` y `programa.ci` junto al fuente.
 5. Pestaña **Código Intermedio**: listado del `.tm` con dirección, opcode y operandos en colores. *Código 3 Direcciones* muestra el `.ci`.
 6. **Ejecutar**: botón ▶ o `Ctrl+R`. Si el fuente cambió, recompila antes. Cada `IN` pide el dato en la consola.
-   Para mostrar el procedimiento: **⏭ Paso** ejecuta una instrucción y la resalta en *Código Intermedio*; **⏩ Continuar** sigue hasta el próximo `IN` o `HALT`; la pestaña **Traza TM** explica cada instrucción ejecutada.
+   Para mostrar el procedimiento: **⏭ Paso** ejecuta una instrucción y la resalta en *Código Intermedio*; **⏩ Continuar** sigue hasta el próximo `IN` o `HALT`; **⏮ Atrás** regresa una; la pestaña **Memoria y Traza TM** explica cada instrucción ejecutada.
    Para explicar cómo se generó el código: pestaña **Generación TM** (por ejemplo, abrir un `Selection` y ver cómo se reserva la posición del `JEQ` y luego se rellena).
-7. Comprobar el resultado en **Ejecución TM**; **Memoria TM** muestra registros y valores finales de las variables.
+7. Comprobar el resultado en **Ejecución TM**; **Memoria y Traza TM** muestra registros, variables y temporales.
 
 ## 6. Ejercicios del Grupo 8 (`ejemplos/grupo8/`)
 

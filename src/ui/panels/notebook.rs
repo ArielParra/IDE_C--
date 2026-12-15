@@ -101,8 +101,7 @@ fn create_errors_notebook(
         "Syntax Errors",
         "Semantic Errors",
         "Ejecución TM",
-        "Memoria TM",
-        "Traza TM",
+        "Memoria y Traza TM",
     ];
 
     for (i, name) in labels.iter().enumerate() {
@@ -120,10 +119,8 @@ fn create_errors_notebook(
             with_copy_button(&tv)
         } else if i == 3 {
             tm_panel.execution_widget()
-        } else if i == 4 {
-            tm_panel.memory_widget()
         } else {
-            tm_panel.trace_widget()
+            tm_panel.memory_trace_widget()
         };
 
         let label = Label::new(Some(name));
