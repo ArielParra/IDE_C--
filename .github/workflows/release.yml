@@ -64,6 +64,8 @@ jobs:
   windows-smoke:
     name: Windows startup (${{ matrix.platform }})
     needs: build
+    # Smoke-test every package that built, even if another platform failed.
+    if: ${{ !cancelled() }}
     runs-on: windows-latest
     timeout-minutes: 10
     strategy:
