@@ -1,0 +1,15 @@
+// Grupo 8 - Ejercicio 4 (repetitivo)
+// Lee N numeros enteros y cuenta cuantos ceros hay entre ellos.
+// El fin de datos se indica con -1.
+main {
+    int numero, ceros;
+    ceros = 0;
+    cin >> numero;
+    while numero != -1 {
+        if numero == 0 {
+            ceros++;
+        }
+        cin >> numero;
+    }
+    cout << "Cantidad de ceros: " << ceros;
+}

@@ -1,0 +1,72 @@
+// Grupo 8 - Ejercicio 5 (repetitivo)
+// Bodega con 5 tipos de vino durante N anios. Por cada anio se leen
+// los litros producidos de los tipos 1 a 5 (en ese orden).
+//   a) Total producido de cada tipo de vino en los N anios.
+//   b) Total producido de vino por anio.
+//   c) Anio con mayor produccion del vino tipo 2 y su cantidad de litros.
+//   d) Si hubo algun anio sin produccion de vino tipo 3, imprimirlo.
+main {
+    int n, anio, tipo, anioMayor2, anioSin3;
+    float litros, totalAnio, mayor2;
+    float total1, total2, total3, total4, total5;
+    bool haySin3;
+
+    cin >> n;
+    total1 = 0;
+    total2 = 0;
+    total3 = 0;
+    total4 = 0;
+    total5 = 0;
+    mayor2 = -1;
+    anioMayor2 = 0;
+    anioSin3 = 0;
+    haySin3 = false;
+
+    anio = 1;
+    while anio <= n {
+        totalAnio = 0;
+        tipo = 1;
+        do {
+            cin >> litros;
+            totalAnio = totalAnio + litros;
+            if tipo == 1 {
+                total1 = total1 + litros;
+            }
+            if tipo == 2 {
+                total2 = total2 + litros;
+                if litros > mayor2 {
+                    mayor2 = litros;
+                    anioMayor2 = anio;
+                }
+            }
+            if tipo == 3 {
+                total3 = total3 + litros;
+                if litros == 0 && !haySin3 {
+                    haySin3 = true;
+                    anioSin3 = anio;
+                }
+            }
+            if tipo == 4 {
+                total4 = total4 + litros;
+            }
+            if tipo == 5 {
+                total5 = total5 + litros;
+            }
+            tipo++;
+        } until tipo > 5
+        cout << "b) Total producido en el anio " << anio << ": " << totalAnio;
+        anio++;
+    }
+
+    cout << "a) Total tipo 1: " << total1;
+    cout << "a) Total tipo 2: " << total2;
+    cout << "a) Total tipo 3: " << total3;
+    cout << "a) Total tipo 4: " << total4;
+    cout << "a) Total tipo 5: " << total5;
+    cout << "c) Anio con mayor produccion de tipo 2: " << anioMayor2 << " con " << mayor2 << " litros";
+    if haySin3 {
+        cout << "d) Anio sin produccion de tipo 3: " << anioSin3;
+    } else {
+        cout << "d) Todos los anios hubo produccion de tipo 3";
+    }
+}

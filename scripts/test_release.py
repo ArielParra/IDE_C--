@@ -70,7 +70,7 @@ class ReleaseVerification(unittest.TestCase):
                     elf[:6] = b'\x7fELF\x02\x01'
                     struct.pack_into('<H', elf, 18, 62)
                     asset.write_bytes(elf)
-                manifest = {'sha': sha, 'version': '1.3.0', 'platform': platform, 'asset': name, 'sha256': release.digest(asset)}
+                manifest = {'sha': sha, 'version': '1.4.0', 'platform': platform, 'asset': name, 'sha256': release.digest(asset)}
                 (root / f'build-{platform}.json').write_text(json.dumps(manifest))
             release.verify_directory(root, sha)
             manifest_path = root / 'build-linux.json'
@@ -106,7 +106,7 @@ class PublicationGuards(unittest.TestCase):
             if '/git/ref/' in endpoint:
                 return {'object': {'type': 'commit', 'sha': sha}}
             if endpoint.endswith('/releases?per_page=100&page=1'):
-                return [{'id': 42, 'tag_name': '1.3', 'draft': True}]
+                return [{'id': 42, 'tag_name': '1.4', 'draft': True}]
             return None
         with patch.object(self.publication, 'api', side_effect=api), patch.dict('os.environ', {'GH_REPO': 'owner/repo'}), patch('sys.argv', ['publish-release.py', 'draft', '--sha', sha]):
             self.publication.main()
@@ -121,7 +121,7 @@ class PublicationGuards(unittest.TestCase):
             if '/git/ref/' in endpoint:
                 return {'object': {'type': 'commit', 'sha': sha}}
             if endpoint.endswith('/releases?per_page=100&page=1'):
-                return [{'id': 42, 'tag_name': '1.3', 'draft': False}]
+                return [{'id': 42, 'tag_name': '1.4', 'draft': False}]
             return None
         with patch.object(self.publication, 'api', side_effect=api), patch.dict('os.environ', {'GH_REPO': 'owner/repo'}), patch('sys.argv', ['publish-release.py', 'draft', '--sha', sha]):
             with self.assertRaisesRegex(ValueError, 'already published'):

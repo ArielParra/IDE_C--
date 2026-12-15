@@ -384,6 +384,7 @@ impl SemanticAnalyzer {
 
     fn is_operator(label: &str) -> bool {
         label == "Not"
+            || label == "Negate"
             || [
                 "AddOp(",
                 "MulOp(",
@@ -419,6 +420,13 @@ impl SemanticAnalyzer {
                     node,
                     "Increment and decrement operators require numeric variables.",
                 );
+                return Attribute::unknown();
+            }
+        } else if node.label == "Negate" {
+            if args[0].kind.is_numeric() {
+                args[0].kind
+            } else {
+                self.error(node, "Unary minus requires a numeric operand.");
                 return Attribute::unknown();
             }
         } else if node.label == "Not" || node.label.starts_with("Logical") {

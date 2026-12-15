@@ -1,9 +1,9 @@
-name: Release 1.3 - Semantic Analyzer
+name: Release 1.4 - Code Generator
 
 on:
   push:
-    branches: [release/1.3]
-    tags: ['1.3']
+    branches: [release/1.4]
+    tags: ['1.4']
   workflow_dispatch:
     inputs:
       publish_release:
@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-1.3
+  group: release-1.4
   cancel-in-progress: false
 
 jobs:
@@ -92,7 +92,7 @@ jobs:
   release:
     name: Verify, draft and optionally publish
     needs: [build, windows-smoke]
-    if: ${{ github.event_name == 'workflow_dispatch' || github.ref == 'refs/tags/1.3' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.ref == 'refs/tags/1.4' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -115,28 +115,28 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           python3 scripts/publish-release.py draft --sha "$GITHUB_SHA"
-          gh release upload 1.3 \
+          gh release upload 1.4 \
             release-artifacts/IDE_C-- \
             release-artifacts/IDE_C--.AppImage \
             release-artifacts/IDE_C--_windows_msys2.zip \
             release-artifacts/IDE_C--_windows_mingw.zip \
             release-artifacts/SHA256SUMS --clobber
-          gh release download 1.3 --dir downloaded
+          gh release download 1.4 --dir downloaded
           python3 scripts/release.py downloaded --sha "$GITHUB_SHA" --directory downloaded
           cmp release-artifacts/SHA256SUMS downloaded/SHA256SUMS
       - name: Publish stable release
-        if: ${{ inputs.publish_release || github.ref == 'refs/tags/1.3' }}
+        if: ${{ inputs.publish_release || github.ref == 'refs/tags/1.4' }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           python3 scripts/publish-release.py publish --sha "$GITHUB_SHA"
-          gh release download 1.3 --dir published
+          gh release download 1.4 --dir published
           python3 scripts/release.py downloaded --sha "$GITHUB_SHA" --directory published
           cmp release-artifacts/SHA256SUMS published/SHA256SUMS
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: verified-release-1.3
+          name: verified-release-1.4
           path: release-artifacts/
           if-no-files-found: error
           retention-days: 30

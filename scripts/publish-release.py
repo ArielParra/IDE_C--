@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Create the 1.3 draft without moving existing tags or modifying published releases."""
+"""Create the 1.4 draft without moving existing tags or modifying published releases."""
 import argparse
 import json
 import os
 from pathlib import Path
 import subprocess
 
-TAG = '1.3'
+TAG = '1.4'
 
 
 def api(endpoint, method='GET', payload=None):
@@ -30,7 +30,7 @@ def check_tag(repo, sha):
     while obj['type'] == 'tag':
         obj = api(f'repos/{repo}/git/tags/{obj["sha"]}')['object']
     if obj['type'] != 'commit' or obj['sha'] != sha:
-        raise ValueError('Existing tag 1.3 points to another revision; refusing to move it')
+        raise ValueError('Existing tag 1.4 points to another revision; refusing to move it')
     return True
 
 
@@ -60,14 +60,14 @@ def main():
     tag_exists = check_tag(repo, args.sha)
     release = find_release(repo)
     if release and not release['draft']:
-        raise ValueError('Release 1.3 is already published; refusing to replace its assets')
+        raise ValueError('Release 1.4 is already published; refusing to replace its assets')
     if args.operation == 'draft':
         # Create the reference explicitly: draft releases may defer tag creation.
         if not tag_exists:
             api(f'repos/{repo}/git/refs', 'POST', {'ref': f'refs/tags/{TAG}', 'sha': args.sha})
-        body = Path('docs/releases/1.3.md').read_text()
+        body = Path('docs/releases/1.4.md').read_text()
         body += f'\n\nSource commit: `{args.sha}`\n'
-        payload = {'tag_name': TAG, 'target_commitish': args.sha, 'name': 'Semantic Analyzer', 'body': body, 'draft': True, 'prerelease': False}
+        payload = {'tag_name': TAG, 'target_commitish': args.sha, 'name': 'Code Generator', 'body': body, 'draft': True, 'prerelease': False}
         if release:
             api(f'repos/{repo}/releases/{release["id"]}', 'PATCH', payload)
         else:

@@ -36,7 +36,12 @@ impl Window {
         );
 
         let panels = create_panels();
-        let layout = Layout::new(&editor.container, &panels.debug, &panels.errors);
+        let layout = Layout::new(
+            &editor.container,
+            &panels.debug,
+            &panels.errors,
+            &panels.tm_panel.controls_widget(),
+        );
         let headerbar = IDEHeaderBar::new(app);
         let file_state = new_file_state();
 
@@ -46,6 +51,21 @@ impl Window {
             .hexpand(true)
             .build();
         search_bar.set_child(Some(&search_entry));
+
+        crate::ui::menu::navigator::AstNavigator::connect_ast_click(
+            &panels.tm_panel.gen_view,
+            editor.buffer.upcast_ref::<gtk::TextBuffer>(),
+            &editor.view,
+        );
+        crate::ui::menu::tm_actions::register_tm_actions(
+            app,
+            &window,
+            &editor.buffer,
+            file_state.clone(),
+            panels.tm_panel.clone(),
+            panels.debug.clone(),
+            panels.errors.clone(),
+        );
 
         let menubar_model = build_menu(
             app,

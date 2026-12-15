@@ -298,7 +298,11 @@ impl AstView {
                 )
             };
 
-        if label.contains("Error") || label.contains("Unexpected") || label.contains("Unknown") {
+        if label.starts_with("TM ") {
+            if is_dark { "#d19a66".to_string() } else { "#a0522d".to_string() }
+        } else if label.starts_with("↳") {
+            "#8a8a8a".to_string()
+        } else if label.contains("Error") || label.contains("Unexpected") || label.contains("Unknown") {
             error.to_string()
         } else if label.starts_with("id:") {
             id.to_string()
@@ -337,6 +341,7 @@ impl AstView {
             || label.contains("MulOp")
             || label.contains("Logical")
             || label.contains("Power")
+            || label == "Negate"
         {
             operator.to_string()
         } else {

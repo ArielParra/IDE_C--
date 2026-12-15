@@ -56,6 +56,13 @@ impl Constant {
                 return Ok(Self::Bool(!v));
             }
         }
+        if label == "Negate" {
+            return match args[0] {
+                Self::Int(v) => v.checked_neg().map(Self::Int).ok_or(overflow),
+                Self::Float(v) => Ok(Self::Float(-v)),
+                _ => Err("Invalid constant expression."),
+            };
+        }
         if args.len() != 2 {
             return Err("Invalid constant expression.");
         }

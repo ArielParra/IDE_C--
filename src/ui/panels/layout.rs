@@ -6,7 +6,12 @@ pub struct Layout {
 }
 
 impl Layout {
-    pub fn new(editor: &ScrolledWindow, debug_panel: &Notebook, errors_panel: &Notebook) -> Self {
+    pub fn new(
+        editor: &ScrolledWindow,
+        debug_panel: &Notebook,
+        errors_panel: &Notebook,
+        errors_header: &gtk::Widget,
+    ) -> Self {
         let panedtop = Paned::new(Orientation::Horizontal);
         panedtop.set_position(500);
 
@@ -20,6 +25,8 @@ impl Layout {
         panedtop.set_end_child(Some(&debug_box));
 
         let error_box = Box::new(Orientation::Vertical, 0);
+        // Controles de la máquina TM, visibles desde cualquier pestaña inferior.
+        error_box.append(errors_header);
         error_box.append(errors_panel);
 
         let main_paned = Paned::new(Orientation::Vertical);
